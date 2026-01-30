@@ -4,32 +4,32 @@ A tool to detect potentially fabricated references in student papers.
 
 Checks references against CrossRef and PubMed (journals), Open Library and Google Books (books).
 
-⚠️ IMPORTANT: WHAT THIS TOOL DOES AND DOES NOT DO
+[!] IMPORTANT: WHAT THIS TOOL DOES AND DOES NOT DO
 ===================================================
 
 This tool is a SCREENING AID that helps instructors identify references that may need 
 manual verification. It does NOT definitively prove that a reference is falsified.
 
-✓ WHAT IT DOES:
++ WHAT IT DOES:
 - Automatically verifies references against major academic databases
 - Filters out references that are found and verified
 - Flags references that could not be verified for manual review
 - Reduces the number of references instructors need to manually check
 
-✗ WHAT IT DOES NOT DO:
+- WHAT IT DOES NOT DO:
 - Does NOT prove a reference is fabricated (many legitimate reasons for flags)
 - Does NOT replace instructor judgment and manual verification
 - Does NOT check all sources (some journals/books are not indexed)
 
-⚠️ ALL FLAGGED REFERENCES REQUIRE MANUAL VERIFICATION BY THE INSTRUCTOR
+[!] ALL FLAGGED REFERENCES REQUIRE MANUAL VERIFICATION BY THE INSTRUCTOR
 
 Common reasons for legitimate flags:
-• Journal not indexed in CrossRef/PubMed
-• Book not in Open Library/Google Books
-• Student made an honest transcription error (misspelled title, wrong year)
-• Non-English sources
-• Very recent publications not yet indexed
-• Regional or specialized publications
+* Journal not indexed in CrossRef/PubMed
+* Book not in Open Library/Google Books
+* Student made an honest transcription error (misspelled title, wrong year)
+* Non-English sources
+* Very recent publications not yet indexed
+* Regional or specialized publications
 
 The goal is to REDUCE verification burden, not eliminate it entirely.
 
@@ -536,9 +536,9 @@ def get_reference_last_names(references):
     Used for MLA narrative citation detection.
     
     In MLA format, the last name is the first element before the comma:
-    - "Ball, Lucille" → "Ball"
-    - "Smith, John" → "Smith"
-    - "Pontikes, Elizabeth, et al." → "Pontikes"
+    - "Ball, Lucille" -> "Ball"
+    - "Smith, John" -> "Smith"
+    - "Pontikes, Elizabeth, et al." -> "Pontikes"
     """
     last_names = set()
     for ref in references:
@@ -1014,7 +1014,7 @@ def split_mla_references(references_text):
             last_line = current_ref[-1] if current_ref else ""
             prev_looks_complete = (
                 re.search(r'\b[12]\d{3}\s*\.?\s*$', last_line) or  # ends with year
-                re.search(r'pp?\.\s*\d+[\d\s–-]*\.?\s*$', last_line) or  # ends with page numbers
+                re.search(r'pp?\.\s*\d+[\d\s--]*\.?\s*$', last_line) or  # ends with page numbers
                 re.search(r'(?:com|org|edu|gov|net)/[^\s]*\.?\s*$', last_line) or  # ends with URL
                 re.search(r'\.(?:htm|html|pdf|asp|aspx|php|jsp)\.?\s*$', last_line) or  # ends with file extension
                 re.search(r'Accessed\s+\d+\s+\w+\.?\s+\d{4}\.?\s*$', last_line) or  # ends with access date
@@ -1480,7 +1480,7 @@ def compare_titles(title1, title2):
     
     def normalize(t):
         t = t.lower()
-        t = re.sub(r'["\'\u201c\u201d\u2018\u2019"\'«»]', '', t)
+        t = re.sub(r'["\'\u201c\u201d\u2018\u2019"\'""]', '', t)
         t = re.sub(r'[^\w\s]', '', t)
         return t.split()
     
@@ -1810,7 +1810,7 @@ def generate_report(verified_results, output_path, verified_threshold=95, partia
     # Legend
     doc.add_heading('Status Definitions', level=2)
     legend_items = [
-        ('Verified', f'Reference found with ≥{verified_threshold}% title match.'),
+        ('Verified', f'Reference found with >={verified_threshold}% title match.'),
         ('No Match', 'Reference not found - may be fabricated or incorrectly cited.'),
         ('Partial Match', f'Similar reference found ({partial_threshold}-{verified_threshold}% match).'),
         ('DOI Mismatch', 'DOI link resolves to a different paper than cited.'),
@@ -1860,7 +1860,7 @@ def generate_report(verified_results, output_path, verified_threshold=95, partia
         
         if style_confidence < 70 and citation_style != 'UNKNOWN':
             warning_para = doc.add_paragraph()
-            warning_run = warning_para.add_run('⚠ Low confidence - results may be inaccurate. Consider manually verifying style.')
+            warning_run = warning_para.add_run('[!] Low confidence - results may be inaccurate. Consider manually verifying style.')
             warning_run.font.color.rgb = FT_CRIMSON_RGB
             warning_run.font.size = Pt(10)
         
@@ -1905,7 +1905,7 @@ def generate_report(verified_results, output_path, verified_threshold=95, partia
             if cite_info['uncited_refs']:
                 doc.add_paragraph()
                 uncited_heading = doc.add_paragraph()
-                uncited_run = uncited_heading.add_run(f"⚠ Uncited References ({len(cite_info['uncited_refs'])})")
+                uncited_run = uncited_heading.add_run(f"[!] Uncited References ({len(cite_info['uncited_refs'])})")
                 uncited_run.bold = True
                 uncited_run.font.color.rgb = FT_ORANGE_RGB
                 uncited_run.font.size = Pt(11)
@@ -1915,7 +1915,7 @@ def generate_report(verified_results, output_path, verified_threshold=95, partia
                 note_para.runs[0].font.italic = True
                 
                 for authors, year in cite_info['uncited_refs']:
-                    item_para = doc.add_paragraph(f"• {authors} ({year})", style='List Bullet')
+                    item_para = doc.add_paragraph(f"* {authors} ({year})", style='List Bullet')
                     item_para.paragraph_format.left_indent = Inches(0.25)
                     item_para.runs[0].font.size = Pt(10)
             
@@ -1923,7 +1923,7 @@ def generate_report(verified_results, output_path, verified_threshold=95, partia
             if cite_info['missing_refs']:
                 doc.add_paragraph()
                 missing_heading = doc.add_paragraph()
-                missing_run = missing_heading.add_run(f"⚠ Missing References ({len(cite_info['missing_refs'])})")
+                missing_run = missing_heading.add_run(f"[!] Missing References ({len(cite_info['missing_refs'])})")
                 missing_run.bold = True
                 missing_run.font.color.rgb = FT_CRIMSON_RGB
                 missing_run.font.size = Pt(11)
@@ -1933,14 +1933,14 @@ def generate_report(verified_results, output_path, verified_threshold=95, partia
                 note_para.runs[0].font.italic = True
                 
                 for author, year in cite_info['missing_refs']:
-                    item_para = doc.add_paragraph(f"• {author} ({year})", style='List Bullet')
+                    item_para = doc.add_paragraph(f"* {author} ({year})", style='List Bullet')
                     item_para.paragraph_format.left_indent = Inches(0.25)
                     item_para.runs[0].font.size = Pt(10)
             
             # Success message if everything matches
             if not cite_info['uncited_refs'] and not cite_info['missing_refs']:
                 doc.add_paragraph()
-                success_para = doc.add_paragraph("✓ All in-text citations have matching references, and all references are cited.")
+                success_para = doc.add_paragraph("+ All in-text citations have matching references, and all references are cited.")
                 success_para.runs[0].font.color.rgb = RGBColor(0, 102, 0)
                 success_para.runs[0].font.size = Pt(10)
         
@@ -2109,8 +2109,8 @@ class ReferenceCheckerGUI:
             f"A tool to detect potentially fabricated\n"
             f"references in student papers.\n\n"
             f"Checks references against:\n"
-            f"• CrossRef and PubMed (journals)\n"
-            f"• Open Library and Google Books (books)")
+            f"* CrossRef and PubMed (journals)\n"
+            f"* Open Library and Google Books (books)")
     
     def check_updates_background(self):
         """Check for updates in background and show notification if available."""
@@ -2197,7 +2197,7 @@ class ReferenceCheckerGUI:
         # Warning icon and title
         warning_header = tk.Frame(disclaimer_frame, bg='#FFF8DC')
         warning_header.pack(fill=tk.X)
-        tk.Label(warning_header, text="⚠️", font=('Helvetica', 16), bg='#FFF8DC').pack(side=tk.LEFT, padx=(0, 5))
+        tk.Label(warning_header, text="[!]", font=('Helvetica', 16), bg='#FFF8DC').pack(side=tk.LEFT, padx=(0, 5))
         tk.Label(warning_header, text="IMPORTANT: This is a Screening Tool", 
                  font=('Helvetica', 12, 'bold'), fg=FT_CRIMSON, bg='#FFF8DC').pack(side=tk.LEFT)
         
@@ -2234,10 +2234,10 @@ class ReferenceCheckerGUI:
         tk.Label(threshold_frame, text="Matching Thresholds:", font=('Helvetica', 14), bg=FT_WHITE).pack(anchor=tk.W)
         threshold_row = tk.Frame(threshold_frame, bg=FT_WHITE)
         threshold_row.pack(fill=tk.X, pady=5)
-        tk.Label(threshold_row, text="Verified ≥", font=('Helvetica', 13), bg=FT_WHITE).pack(side=tk.LEFT)
+        tk.Label(threshold_row, text="Verified >=", font=('Helvetica', 13), bg=FT_WHITE).pack(side=tk.LEFT)
         tk.Entry(threshold_row, textvariable=self.verified_threshold, font=('Helvetica', 13), width=5).pack(side=tk.LEFT, padx=(5, 0))
         tk.Label(threshold_row, text="%", font=('Helvetica', 13), bg=FT_WHITE).pack(side=tk.LEFT, padx=(2, 20))
-        tk.Label(threshold_row, text="Partial Match ≥", font=('Helvetica', 13), bg=FT_WHITE).pack(side=tk.LEFT)
+        tk.Label(threshold_row, text="Partial Match >=", font=('Helvetica', 13), bg=FT_WHITE).pack(side=tk.LEFT)
         tk.Entry(threshold_row, textvariable=self.partial_threshold, font=('Helvetica', 13), width=5).pack(side=tk.LEFT, padx=(5, 0))
         tk.Label(threshold_row, text="%", font=('Helvetica', 13), bg=FT_WHITE).pack(side=tk.LEFT)
         
