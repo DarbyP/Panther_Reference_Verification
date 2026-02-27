@@ -114,7 +114,7 @@ from PIL import Image, ImageTk
 # =============================================================================
 # VERSION AND UPDATE CONFIGURATION
 # =============================================================================
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 GITHUB_REPO = "DarbyP/Panther_Reference_Verification"  # Update this with your GitHub username
 GITHUB_API_RELEASES = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 
@@ -213,9 +213,18 @@ def add_hyperlink(paragraph, url, text):
 # =============================================================================
 
 def extract_text_from_docx(filepath):
-    """Extract all text from a DOCX file."""
+    """Extract all text from a DOCX file.
+
+    Some students produce title pages where all fields sit in a single paragraph
+    separated by embedded newline characters rather than separate paragraphs.
+    Splitting on those ensures name extraction sees each field as its own line.
+    """
     doc = DocxDocument(filepath)
-    return [p.text.strip() for p in doc.paragraphs]
+    lines = []
+    for p in doc.paragraphs:
+        for part in p.text.split('\n'):
+            lines.append(part.strip())
+    return lines
 
 
 def extract_text_from_pdf(filepath):
@@ -242,31 +251,102 @@ def extract_text_from_pdf_page(filepath, page_number):
 
 
 def extract_student_name(paragraphs):
-    """Extract student name from APA title page."""
-    first_lines = [p for p in paragraphs if p][:15]
-    
-    for line in first_lines:
-        if len(line) < 3 or len(line) > 50:
-            continue
-        
-        lower = line.lower()
-        skip_keywords = [
-            'university', 'college', 'department', 'course', 'professor',
-            'instructor', 'dr.', 'dr ', 'january', 'february', 'march',
-            'april', 'may', 'june', 'july', 'august', 'september',
-            'october', 'november', 'december', 'running head', 'abstract',
-            'introduction', 'assignment', 'paper', 'final', 'midterm',
-            'psyc', 'psych', '101', '201', '301', '401'
-        ]
-        if any(kw in lower for kw in skip_keywords):
-            continue
-        
+    """Extract student name from APA title page.
+
+    APA title page structure:
+        [optional blank lines for vertical centering]
+        [optional page number from PDF extraction, e.g. '1']
+        Title (one or more lines, with or without a blank line after)
+        Student Name   <-- target
+        Institution
+        Course / Instructor / Date
+
+    Strategy:
+        1. Strip leading blanks and bare page numbers (PDFs often start with '1')
+        2. Skip the title block — defined as lines that are clearly NOT a name
+           (too long, contain non-alpha punctuation, or contain title keywords).
+           Always skip at least one line so a short title like
+           "Behavioral Modification Project" is never mistaken for a name.
+        3. Skip any blank lines after the title (0 or more — students vary)
+        4. Return the first line that passes name validation
+    """
+    page_lines = [line.strip() for line in paragraphs[:40]]
+
+    # Keywords that identify institution/course/date lines (not names)
+    skip_keywords = [
+        'university', 'college', 'department', 'institute', 'technology',
+        'course', 'professor', 'instructor', 'dr.', 'dr ',
+        'january', 'february', 'march', 'april', 'may', 'june',
+        'july', 'august', 'september', 'october', 'november', 'december',
+        'running head', 'abstract', 'introduction', 'assignment', 'paper',
+        'final', 'midterm', 'psyc', 'psych', '101', '201', '301', '401',
+    ]
+
+    # Keywords that mark a line as part of the title (not a name)
+    title_keywords = [
+        'project', 'plan', 'shaping', 'behavioral', 'behavioural',
+        'modification', 'analysis', 'study', 'report', 'research',
+        'review', 'effects', 'impact', 'influence', 'relationship',
+        'assessment', 'evaluation', 'investigation', 'examination',
+        'exploration', 'development', 'implementation', 'application',
+        'learning', 'motivation', 'psychology', 'reducing', 'increasing',
+        'improving', 'understanding', 'exploring', 'examining',
+    ]
+
+    def is_name_line(line):
+        """Return True if the line could plausibly be a student name."""
+        if not line:
+            return False
         words = line.split()
-        if 2 <= len(words) <= 4:
-            alpha_chars = sum(c.isalpha() for c in line)
-            if alpha_chars / max(len(line.replace(' ', '')), 1) > 0.9:
-                return line
-    
+        # Names are 2–4 words
+        if not (2 <= len(words) <= 4):
+            return False
+        # Names are almost entirely alphabetic (allow hyphens for hyphenated names)
+        non_space = line.replace(' ', '').replace('-', '').replace('.', '')  # allow hyphens and middle-initial periods
+        if not non_space:
+            return False
+        alpha_ratio = sum(c.isalpha() for c in non_space) / len(non_space)
+        if alpha_ratio < 0.95:
+            return False
+        lower = line.lower()
+        # Must not contain institution/course/date words
+        if any(kw in lower for kw in skip_keywords):
+            return False
+        # Must not contain title-topic words
+        if any(kw in lower for kw in title_keywords):
+            return False
+        return True
+
+    i = 0
+
+    # Step 1: skip leading blank lines
+    while i < len(page_lines) and page_lines[i] == '':
+        i += 1
+
+    # Step 1b: skip bare page numbers that PDF extraction prepends (e.g. '1', '2')
+    if i < len(page_lines) and page_lines[i].isdigit():
+        i += 1
+
+    # Step 2: skip the title block.
+    # A title line is anything that is NOT a valid name line.
+    # We always skip at least one line here (the first line of the title),
+    # then keep skipping as long as lines still look like title content.
+    if i < len(page_lines):
+        i += 1  # unconditionally skip the first title line
+    while i < len(page_lines) and page_lines[i] != '' and not is_name_line(page_lines[i]):
+        i += 1  # skip additional title / subtitle lines
+
+    # Step 3: skip any blank lines between title and name (0, 1, or many)
+    while i < len(page_lines) and page_lines[i] == '':
+        i += 1
+
+    # Step 4: return the first line that passes name validation
+    while i < len(page_lines):
+        line = page_lines[i]
+        i += 1
+        if is_name_line(line):
+            return line
+
     return "Unknown"
 
 
